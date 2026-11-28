@@ -39,7 +39,11 @@ async def lifespan(app:FastAPI):
 
     logger.info(f'Loading SentenceTransformer: {SENTENCE_TRANSFORMER_MODEL}')
     from sentence_transformers import SentenceTransformer
-    app.state.embedder = SentenceTransformer(SENTENCE_TRANSFORMER_MODEL)
+    app.state.embedder = SentenceTransformer(
+    SENTENCE_TRANSFORMER_MODEL,
+    device="cpu",
+    model_kwargs={"low_cpu_mem_usage": True}
+)
     logger.info(f'Loaded {SENTENCE_TRANSFORMER_MODEL}')
 
     logger.info('All models loaded. API is ready to serve requests.')
