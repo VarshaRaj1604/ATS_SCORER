@@ -90,7 +90,7 @@ ATS_SCORER/
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/VarshaRaj1604/ATS_SCORER.git
 cd ATS_SCORER
 ```
 
@@ -126,14 +126,14 @@ SUPABASE_KEY=your_supabase_key
 SUPABASE_ANON_KEY=your_supabase_anon_key
 SUPABASE_JWT_SECRET=your_supabase_jwt_secret
 
-SENTENCE_TRANSFORMER_MODEL=path_to_your_finetuned_model
+SENTENCE_TRANSFORMER_MODEL=varsha100704/ats-scorer-mpnet
 ```
 
 **Important:** Never upload your `.env` file or API keys to GitHub.
 
 ### 5. Configure the Fine-Tuned MPNet Model
 
-The fine-tuned MPNet model is approximately 418 MB and is excluded from this GitHub repository.
+The fine-tuned MPNet model is hosted at https://huggingface.co/varsha100704/ats-scorer-mpnet.
 
 Download or obtain the model separately and configure its local path using `SENTENCE_TRANSFORMER_MODEL`.
 
