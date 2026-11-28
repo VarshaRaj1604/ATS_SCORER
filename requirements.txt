@@ -1,4 +1,4 @@
- ATS Resume Scorer — combined backend + frontend dependencies.
+ #ATS Resume Scorer — combined backend + frontend dependencies.
 #
 # Install with:
 #     pip install -r requirements.txt
