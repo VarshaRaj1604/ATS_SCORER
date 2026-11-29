@@ -38,7 +38,8 @@ if (
     from services import supabase_client
 
     result = supabase_client.exchange_code_for_session(
-        st.query_params["code"]
+    st.query_params["code"],
+    st.session_state.get("oauth_code_verifier", '')
     )
 
     st.query_params.clear()
@@ -152,13 +153,19 @@ with st.sidebar:
         st.markdown("<div style='text-align:center; margin: 8px 0; color:#94a3b8;'>or</div>",
                     unsafe_allow_html=True)
 
-        oauth = supabase_client.google_oauth_url()
-        if "error" in oauth:
-            st.caption(f"Google sign-in unavailable: {oauth['error']}")
-        else:
+        if "google_oauth_url" not in st.session_state:
+            oauth = supabase_client.google_oauth_url()
+
+            if "error" in oauth:
+                st.caption(f"Google sign-in unavailable: {oauth['error']}")
+            else:
+                st.session_state["google_oauth_url"] = oauth["url"]
+                st.session_state["oauth_code_verifier"] = oauth["code_verifier"]
+
+        if "google_oauth_url" in st.session_state:
             st.link_button(
                 "Continue with Google",
-                url=oauth["url"],
+                url=st.session_state["google_oauth_url"],
                 use_container_width=True,
             )
 

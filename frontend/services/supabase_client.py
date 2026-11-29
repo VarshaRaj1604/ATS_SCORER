@@ -95,34 +95,63 @@ def google_oauth_url() -> Dict[str, Any]:
     err = _missing_config()
     if err:
         return {'error': err}
+
     try:
-        resp = get_client().auth.sign_in_with_oauth({
+        client = get_client()
+
+        resp = client.auth.sign_in_with_oauth({
             'provider': 'google',
             'options': {'redirect_to': OAUTH_REDIRECT_URL},
         })
-        return {'url': resp.url}
+
+        storage_key = f'{client.auth._storage_key}-code-verifier'
+        code_verifier = client.auth._storage.get_item(storage_key) or ''
+
+        return {
+            'url': resp.url,
+            'code_verifier': code_verifier,
+        }
+
     except Exception as exc:
         logger.warning(f'oauth url generation failed: {exc}')
         return {'error': _humanize(exc)}
 
 
-def exchange_code_for_session(auth_code: str) -> Dict[str, Any]:
-    """Called once after the OAuth provider redirects back with `?code=...`."""
+def exchange_code_for_session(
+    auth_code: str,
+    code_verifier: str = ''
+) -> Dict[str, Any]:
+    """Exchange OAuth authorization code for a session."""
+
     err = _missing_config()
     if err:
         return {'error': err}
+
     client = get_client()
+
     try:
-        storage_key = f'{client.auth._storage_key}-code-verifier'
-        code_verifier = client.auth._storage.get_item(storage_key) or ''
+        if not code_verifier:
+            storage_key = f'{client.auth._storage_key}-code-verifier'
+            code_verifier = (
+                client.auth._storage.get_item(storage_key) or ''
+            )
+
+        if not code_verifier:
+            return {
+                'error': 'OAuth code verifier is missing. Please try signing in again.'
+            }
+
         resp = client.auth.exchange_code_for_session({
             'auth_code': auth_code,
             'code_verifier': code_verifier,
             'redirect_to': OAUTH_REDIRECT_URL,
         })
+
         if not resp.session or not resp.user:
             return {'error': 'OAuth exchange returned no session'}
+
         return _session_dict(resp.session, resp.user)
+
     except Exception as exc:
         logger.warning(f'exchange_code_for_session failed: {exc}')
         return {'error': _humanize(exc)}
