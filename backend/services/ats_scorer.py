@@ -1,11 +1,10 @@
 import re
 import spacy
 import numpy as np
-from sentence_transformers import SentenceTransformer
-from typing import Dict, List, Optional, Tuple
+
+from typing import Any, Dict, List, Optional, Tuple
 
 from backend.utils.file_utils import log_warning
-from backend.core.config import SENTENCE_TRANSFORMER_MODEL
 from backend.utils.matching import fuzzy_match_keywords
 
 ZIP_CODE_PATTERN = r'\b\d{5}(?:-\d{4})?\b'
@@ -19,7 +18,7 @@ def _tier_score(n: float, tiers:list)-> float:
     for threshold, pts in tiers:
         if n>=threshold:
             return pts
-    
+
     return 0.0
 
 #Location/privacy detection
@@ -72,7 +71,7 @@ def detect_location_info(text: str, nlp: spacy.Language) -> Dict:
         'penalty_applied':    penalty,
     }
 
-def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTransformer) -> float:
+def _calculate_semantic_similarity(skill: str, text: str, embedder: Any) -> float:
     #similarity = (A · B) / (|A| × |B|)
     if not skill or not text:
         return 0.0
@@ -89,12 +88,12 @@ def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTran
         log_warning(f"Similarity error for '{skill}': {e}", context='ats_scorer')
         return 0.0
 
-def _skill_matches(skill: str, text: str, embedder: SentenceTransformer, threshold: float) -> Tuple[bool, float]:
+def _skill_matches(skill: str, text: str, embedder: Any, threshold: float) -> Tuple[bool, float]:
 
     #fast, o(n) directly check if skill is a substring of the text (case-insensitive)
     if skill.lower() in text.lower():
         return True, 1.0
-    
+
     #slow, semantic similarity check using sentence embeddings
     sim = _calculate_semantic_similarity(skill, text, embedder)
     return sim >= threshold, sim
@@ -104,10 +103,10 @@ def validate_skills_with_projects(
     skills: List[str],
     projects: List[Dict],
     experience_entries: List[Dict],
-    embedder: SentenceTransformer,
+    embedder: Any,
     threshold: float = 0.6,
 ) -> Dict:
-    
+
     if not skills:
         return {
             'validated_skills':      [],
@@ -215,7 +214,7 @@ def _calc_keywords_score(
         fuzzy_result     = fuzzy_match_keywords(all_resume_terms, jd_keywords, threshold=80)
         match_pct        = len(fuzzy_result['matched']) / len(jd_keywords) if jd_keywords else 0
         score += _tier_score(match_pct, [(0.7,5.0),(0.5,4.0),(0.3,3.0),(0.2,2.0),(0.1,1.0)])
-    
+
     elif len(resume_keywords) >= 10:
         score += 3.0
 
@@ -227,7 +226,7 @@ def _calc_content_score(
     action_verbs: List[str],
     grammar_results: Dict,
 ) -> float:
-    
+
     score = 0.0
 
     score += _tier_score(len(action_verbs), [(15,10.0),(10,8.0),(7,6.0),(5,4.0),(3,2.0)])
@@ -323,10 +322,11 @@ def calculate_overall_score(
     skills_keywords_pct = keywords_pct
 
     base_score = (
-        skills_keywords_pct   * 0.40 +
-        content_pct           * 0.30 +
-        formatting_pct        * 0.15 +
-        ats_compatibility_pct * 0.15
+    skills_keywords_pct   * 0.35 +
+    content_pct           * 0.25 +
+    formatting_pct        * 0.15 +
+    ats_compatibility_pct * 0.10 +
+    skill_validation_pct  * 0.15
     )
 
     penalties = {}
@@ -339,7 +339,10 @@ def calculate_overall_score(
     if location_results.get('penalty_applied', 0.0) > 0:
         penalties['location_privacy'] = location_results['penalty_applied']
 
-    if grammar_results.get('total_errors', 0) == 0:
+    if (
+    grammar_results.get('total_errors', 0) == 0
+    and grammar_results.get('_component_status') != 'unavailable'
+    ):
         bonuses['perfect_grammar'] = 1.0
         score += 1.0
 

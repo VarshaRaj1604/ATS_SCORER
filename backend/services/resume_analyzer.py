@@ -1,6 +1,6 @@
-import spacy
-from sentence_transformers import SentenceTransformer
-from typing import Dict, List, Optional
+﻿import spacy
+
+from typing import Any, Dict, List, Optional
 from backend.models.schemas import IssueDetail
 from backend.services.groq_parser import parse_resume, parse_job_description
 from backend.services.jd_matcher import compare_resume_with_jd
@@ -11,7 +11,7 @@ from backend.services.ats_scorer import calculate_overall_score, validate_skills
 def analyze_full_resume(
     resume_text: str,
     nlp: spacy.Language,
-    embedder: SentenceTransformer,
+    embedder: Any,
     job_description: Optional[str] = None,
 ) -> Dict:
     import logging
@@ -171,6 +171,8 @@ def analyze_full_resume(
         ),
         "strengths": _generate_strengths(parsed_resume, skills, projects, action_verbs, skill_validation, scores),
         "interpretation":    scores.get('overall_interpretation', ''),
+        "penalties": scores.get('penalties', {}),
+        "bonuses": scores.get('bonuses', {}),
         "skill_validation_details": skill_validation_details,
         "experience_months": experience_months,
     }
@@ -195,7 +197,7 @@ def _generate_strengths(
         strengths.append("Professional Summary provides a quick overview")
 
     if len(skills) >= 8:
-        strengths.append(f"Strong skill set — {len(skills)} skills detected")
+        strengths.append(f"Strong skill set â€” {len(skills)} skills detected")
     if len(action_verbs) >= 5:
         strengths.append(f"Uses {len(action_verbs)} strong action verbs in bullet points")
 

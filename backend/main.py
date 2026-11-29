@@ -1,4 +1,4 @@
-from dotenv import load_dotenv
+﻿from dotenv import load_dotenv
 from pathlib import Path
 
 # Load backend/.env
@@ -20,6 +20,7 @@ from backend.core.config import(
     SPACY_MODEL_SECONDARY, SENTENCE_TRANSFORMER_MODEL
 )
 from backend.api.routes import router
+from backend.services.onnx_embedder import ONNXEmbedder
 
 logger=logging.getLogger('ats_resume_scorer')
 
@@ -33,18 +34,14 @@ async def lifespan(app:FastAPI):
         app.state.nlp = spacy.load(SPACY_MODEL_PRIMARY)
         logger.info(f'Loaded {SPACY_MODEL_PRIMARY}')
     except OSError:
-        logger.warning(f'{SPACY_MODEL_PRIMARY} not found — falling back to {SPACY_MODEL_SECONDARY}')
+        logger.warning(f'{SPACY_MODEL_PRIMARY} not found â€” falling back to {SPACY_MODEL_SECONDARY}')
         app.state.nlp = spacy.load(SPACY_MODEL_SECONDARY)
         logger.info(f'Loaded {SPACY_MODEL_SECONDARY} (fallback)')
 
-    logger.info(f'Loading SentenceTransformer: {SENTENCE_TRANSFORMER_MODEL}')
-    from sentence_transformers import SentenceTransformer
-    app.state.embedder = SentenceTransformer(
-    SENTENCE_TRANSFORMER_MODEL,
-    device="cpu",
-    model_kwargs={"low_cpu_mem_usage": True}
-)
-    logger.info(f'Loaded {SENTENCE_TRANSFORMER_MODEL}')
+    onnx_model_path = Path(__file__).resolve().parent.parent / "onnx_minilm_test"
+    logger.info(f'Loading ONNX embedding model: {onnx_model_path}')
+    app.state.embedder = ONNXEmbedder(onnx_model_path)
+    logger.info('ONNX embedding model loaded successfully')
 
     logger.info('All models loaded. API is ready to serve requests.')
 

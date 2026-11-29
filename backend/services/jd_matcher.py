@@ -1,13 +1,13 @@
-from typing import List, Dict
+﻿from typing import Any, List, Dict
 import numpy as np
 import spacy
-from sentence_transformers import SentenceTransformer
+
 
 from backend.utils.matching import fuzzy_match_keywords, normalize_skill
 
 
 def calculate_semantic_similarity(
-    resume_text: str, jd_text: str, embedder: SentenceTransformer
+    resume_text: str, jd_text: str, embedder: Any
 ) -> float:
     resume_emb = embedder.encode(resume_text[:5000], convert_to_tensor=False)
     jd_emb = embedder.encode(jd_text[:5000], convert_to_tensor=False)
@@ -21,7 +21,7 @@ def calculate_semantic_similarity(
 def classify_jd_skills(
     resume_skills: List[str],
     jd_skills: List[str],
-    embedder: SentenceTransformer,
+    embedder: Any,
     related_threshold: float = 0.85,
 ) -> Dict:
     """
@@ -182,7 +182,7 @@ def compare_resume_with_jd(
     jd_text: str,
     jd_keywords: List[str],
     jd_skills: List[str],
-    embedder: SentenceTransformer,
+    embedder: Any,
     nlp: spacy.Language,
 ) -> Dict:
 
