@@ -33,3 +33,7 @@ mpnet_finetuned/
 
 # Secrets in nested folders
 **/.streamlit/secrets.toml
+
+# Local backup files
+*.backup
+*.before_weight_change

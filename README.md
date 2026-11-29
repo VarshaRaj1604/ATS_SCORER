@@ -1,44 +1,61 @@
-# ATS_SCORER
-
 # ATS Resume Analyzer
 
 An AI-powered resume analysis application that evaluates resumes against job descriptions, identifies skill gaps, and provides actionable recommendations to improve ATS compatibility.
 
 ## Overview
 
-ATS Resume Analyzer helps job seekers understand how well their resumes match a particular job description.
+ATS Resume Analyzer helps job seekers understand how well their resumes match specific job descriptions.
 
-The application uses Natural Language Processing (NLP), Machine Learning, and Large Language Models (LLMs) to analyze resume content, extract skills, compare job requirements, and generate personalized feedback.
+The application combines Natural Language Processing (NLP), Machine Learning, semantic similarity, and Large Language Models (LLMs) to analyze resume content, extract skills, compare job requirements, and generate personalized feedback.
+
+It uses **FastAPI** for backend services, **Streamlit** for the user interface, and an ONNX-optimized MiniLM model for semantic embeddings.
 
 ## Key Features
 
-- **ATS Score Analysis:** Evaluates resumes using multiple scoring components.
-- **Resume Parsing:** Extracts relevant information, skills, and keywords from PDF and DOC/DOCX resumes.
-- **Job Description Matching:** Compares resume content with job requirements.
-- **Skill Validation:** Identifies skills supported by resume evidence.
-- **Skill Gap Analysis:** Highlights missing skills relevant to the target role.
-- **Semantic Similarity:** Uses a fine-tuned MPNet Sentence Transformer model for semantic matching.
-- **AI-Powered Feedback:** Generates resume improvement suggestions.
-- **Strengths & Critical Issues:** Identifies strong areas and sections that need improvement.
+- **ATS Score Analysis:** Evaluates resumes using five weighted scoring components.
+- **Resume Parsing:** Extracts information from PDF and DOCX resumes.
+- **Job Description Matching:** Compares resume content against job requirements.
+- **Skill Validation:** Evaluates skills using supporting resume evidence.
+- **Skill Gap Analysis:** Identifies missing skills and keywords.
+- **Semantic Similarity:** Uses the MiniLM sentence embedding model with ONNX Runtime.
+- **AI-Powered Feedback:** Generates resume improvement suggestions using Groq.
+- **Strengths & Critical Issues:** Highlights strong areas and improvement opportunities.
 - **PDF Reports:** Generates downloadable analysis reports.
 - **User Authentication:** Integrates Supabase authentication.
 - **Analysis History:** Supports storing and retrieving previous analyses.
 
 ## Tech Stack
 
-| Category                  | Technologies                        |
-| ------------------------- | ----------------------------------- |
-| Programming Language      | Python                              |
-| Backend                   | FastAPI                             |
-| Frontend                  | Streamlit                           |
-| Machine Learning          | Scikit-learn, Sentence Transformers |
-| NLP                       | spaCy                               |
-| LLM Integration           | Groq API                            |
-| Semantic Model            | Fine-tuned MPNet                    |
-| Database & Authentication | Supabase                            |
-| PDF Processing            | PyPDF2, pdfplumber                  |
-| PDF Generation            | ReportLab                           |
-| Similarity Matching       | Cosine Similarity, RapidFuzz        |
+| Category                  | Technologies                    |
+| ------------------------- | ------------------------------- |
+| Programming Language      | Python                          |
+| Backend                   | FastAPI                         |
+| Frontend                  | Streamlit                       |
+| NLP                       | spaCy                           |
+| Semantic Embeddings       | Sentence Transformers MiniLM    |
+| Model Optimization        | ONNX Runtime                    |
+| Tokenization              | Hugging Face Transformers       |
+| LLM Integration           | Groq API                        |
+| Similarity Matching       | Cosine Similarity, RapidFuzz    |
+| Database & Authentication | Supabase                        |
+| Resume Parsing            | pdfplumber, PyPDF2, python-docx |
+| PDF Generation            | ReportLab                       |
+
+## Semantic Embedding Model
+
+The project uses:
+
+**Model:** `sentence-transformers/all-MiniLM-L6-v2`
+
+The model is exported to ONNX format and loaded through ONNX Runtime for CPU-based inference.
+
+Model files are included in:
+
+```text
+onnx_minilm_test/
+```
+
+The ONNX implementation reduces the dependency on the heavier PyTorch-based Sentence Transformer inference pipeline.
 
 ## Project Structure
 
@@ -47,26 +64,17 @@ ATS_SCORER/
 │
 ├── backend/
 │   ├── api/
-│   │   ├── auth.py
-│   │   └── routes.py
-│   │
 │   ├── core/
-│   │   └── config.py
-│   │
 │   ├── database/
-│   │   └── supabase_db.py
-│   │
 │   ├── models/
-│   │   └── schemas.py
-│   │
 │   ├── services/
 │   │   ├── ats_scorer.py
 │   │   ├── feedback_engine.py
 │   │   ├── groq_parser.py
 │   │   ├── jd_matcher.py
+│   │   ├── onnx_embedder.py
 │   │   ├── resume_analyzer.py
 │   │   └── resume_parser.py
-│   │
 │   ├── templates/
 │   └── utils/
 │
@@ -74,11 +82,13 @@ ATS_SCORER/
 │   ├── assets/
 │   ├── components/
 │   ├── services/
-│   │   └── streamlit_app.py
 │   └── views/
 │
-├── mpnet_finetuned/
-│   └── (Local model files - not included in GitHub)
+├── onnx_minilm_test/
+│   ├── config.json
+│   ├── model.onnx
+│   ├── tokenizer.json
+│   └── vocab.txt
 │
 ├── requirements.txt
 ├── .gitignore
@@ -90,7 +100,7 @@ ATS_SCORER/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/VarshaRaj1604/ATS_SCORER.git
+git clone YOUR_REPOSITORY_URL
 cd ATS_SCORER
 ```
 
@@ -112,30 +122,27 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables
+### 4. Download the spaCy Model
 
-Create a `.env` file in the project root.
+```bash
+python -m spacy download en_core_web_md
+```
 
-Add the following variables:
+### 5. Configure Environment Variables
+
+Create a `.env` file in the project root and configure the required credentials:
 
 ```env
 GROQ_API_KEY=your_groq_api_key
 
 SUPABASE_URL=your_supabase_url
-SUPABASE_KEY=your_supabase_key
 SUPABASE_ANON_KEY=your_supabase_anon_key
 SUPABASE_JWT_SECRET=your_supabase_jwt_secret
-
-SENTENCE_TRANSFORMER_MODEL=varsha100704/ats-scorer-mpnet
 ```
 
-**Important:** Never upload your `.env` file or API keys to GitHub.
+Use the credentials from your own Groq and Supabase projects.
 
-### 5. Configure the Fine-Tuned MPNet Model
-
-The fine-tuned MPNet model is hosted at https://huggingface.co/varsha100704/ats-scorer-mpnet.
-
-Download or obtain the model separately and configure its local path using `SENTENCE_TRANSFORMER_MODEL`.
+**Important:** Never upload `.env` files, API keys, or other secrets to GitHub.
 
 ### 6. Run the Backend
 
@@ -171,35 +178,45 @@ The application will open in your browser.
 
 The application evaluates resumes using five components:
 
-| Component                  | Maximum Score |
-| -------------------------- | ------------: |
-| Formatting                 |            20 |
-| Keywords & Skills          |            25 |
-| Content Quality            |            25 |
-| Skill Validation           |            15 |
-| ATS Compatibility          |            15 |
-| **Total Component Points** |       **100** |
+| Component         | Maximum Score |
+| ----------------- | ------------: |
+| Keywords & Skills |            25 |
+| Content Quality   |            25 |
+| Formatting        |            20 |
+| Skill Validation  |            15 |
+| ATS Compatibility |            15 |
+| **Total**         |       **100** |
 
-The overall ATS score uses a weighted scoring formula based on keywords, content quality, formatting, and ATS compatibility. Skill validation is displayed separately.
+The overall ATS score uses the following weighted formula:
+
+- Keywords & Skills: 35%
+- Content Quality: 25%
+- Formatting: 15%
+- ATS Compatibility: 10%
+- Skill Validation: 15%
+
+Additional scoring adjustments may apply based on detected issues and scoring conditions.
 
 ## Application Workflow
 
-1. Upload your resume.
+1. Upload a resume.
 2. Enter the target job description.
-3. The system extracts resume information and skills.
-4. The resume is compared with job requirements.
-5. Semantic matching identifies relevant skills and keywords.
-6. The scoring engine calculates the ATS score.
-7. The application displays strengths, critical issues, missing skills, and improvement recommendations.
-8. Download the generated analysis report.
+3. Extract resume information, skills, and keywords.
+4. Compare resume content with job requirements.
+5. Generate semantic embeddings using the ONNX MiniLM model.
+6. Identify matching and missing skills.
+7. Calculate the overall ATS score.
+8. Display strengths, critical issues, and improvement recommendations.
+9. Generate a downloadable analysis report.
 
 ## Future Improvements
 
 - Improve resume scoring accuracy.
 - Expand support for different job roles.
-- Enhance skill extraction and semantic matching.
-- Add more resume templates and improvement suggestions.
-- Improve deployment and model hosting.
+- Enhance skill extraction and evidence validation.
+- Improve semantic matching.
+- Optimize deployment and model resource usage.
+- Add more resume improvement recommendations.
 
 ## Author
 

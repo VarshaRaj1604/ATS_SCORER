@@ -31,7 +31,7 @@ def display_overall_score(analysis: Dict[str, Any]) -> None:
             <div style="text-align:center; padding:2rem; background-color:{bg_color};
                         border-radius:15px; box-shadow:0 4px 6px rgba(0,0,0,0.1);">
                 <h1 style="color:{text_color}; font-size:4.5rem; margin:0; font-weight:bold;">
-                    {emoji} {score:.0f}
+                    {emoji} {score:.1f}
                 </h1>
                 <h3 style="color:{text_color}; margin:0.5rem 0;">Overall ATS Score</h3>
                 <p style="color:#666; margin-top:0.5rem;">{interpretation}</p>
